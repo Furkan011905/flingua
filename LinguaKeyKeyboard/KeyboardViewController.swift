@@ -8,6 +8,9 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupKeyboardView()
+        Task {
+            _ = await TurkishSlangNormalizer.syncFromGitHubIfNeeded()
+        }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -38,6 +41,10 @@ final class KeyboardViewController: UIInputViewController {
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+
+        let heightConstraint = view.heightAnchor.constraint(equalToConstant: 262)
+        heightConstraint.priority = .init(999)
+        heightConstraint.isActive = true
 
         self.hostingController = host
     }

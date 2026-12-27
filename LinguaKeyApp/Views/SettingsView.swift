@@ -23,14 +23,14 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Cümle Sonu Bağlamsal Düzeltme", isOn: $contextualEnabled)
+                    Toggle("Canlı İnternet Çevirisi", isOn: $contextualEnabled)
                         .onChange(of: contextualEnabled) { newValue in
                             SharedSettingsStore.shared.isContextualRefinementEnabled = newValue
                         }
                 } header: {
                     Text("Çeviri Altyapısı")
                 } footer: {
-                    Text("Yazarken 0 ms gecikmeyle anlık yerel sözlük çalışır. Cümleyi bitirdiğinde veya yazmayı durdurduğunda seçtiğin sağlayıcı cümle yapısını ve bağlamını düzeltir.")
+                    Text("Yazdığın metinler internet üzerinden seçtiğin çeviri servisine gönderilir ve üst çubukta anında İngilizce karşılığı gösterilir.")
                 }
 
                 if contextualEnabled {
@@ -44,18 +44,22 @@ struct SettingsView: View {
                             SharedSettingsStore.shared.provider = newValue
                         }
 
-                        SecureField("API Anahtarı", text: $apiKey)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                        if provider.requiresApiKey {
+                            SecureField("API Anahtarı", text: $apiKey)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
 
-                        Button("Anahtarı Kaydet") {
-                            SharedSettingsStore.shared.apiKey = apiKey
-                            savedBanner = true
+                            Button("Anahtarı Kaydet") {
+                                SharedSettingsStore.shared.apiKey = apiKey
+                                savedBanner = true
+                            }
                         }
                     } header: {
-                        Text("Sağlayıcı ve API Anahtarı")
+                        Text("Çeviri Sağlayıcısı")
                     } footer: {
-                        if provider == .deepl {
+                        if provider == .googleTranslate {
+                            Text("Google Translate ücretsizdir ve API anahtarı gerektirmez. iOS klavye ayarlarından \"Tam Erişime İzin Ver\" açık olmalıdır.")
+                        } else if provider == .deepl {
                             Text("DeepL Free API (:fx ile biten anahtarlar) aylık 500.000 karaktere kadar ücretsizdir ve otomatik tanınır.")
                         }
                     }

@@ -1,17 +1,17 @@
 import Foundation
 import Combine
 
-/// Coordinates the 0ms local translator and the pause/sentence-end contextual refiner.
+/// Coordinates live online translation (Google Translate / DeepL / Gemini / OpenAI)
+/// with slang normalization and in-memory caching.
 @MainActor
 final class HybridTranslationCoordinator: ObservableObject {
     @Published private(set) var previewState = TranslationPreviewState()
 
-    private var refinementTask: Task<Void, Never>?
-    private let localTranslator = InstantLocalTranslator.shared
+    private var translationTask: Task<Void, Never>?
     private let refiner = ContextualRefiner.shared
 
     func updateText(_ turkishText: String, isSentenceBoundary: Bool) {
-        refinementTask?.cancel()
+        translationTask?.cancel()
 
         let trimmed = turkishText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -19,60 +19,60 @@ final class HybridTranslationCoordinator: ObservableObject {
             return
         }
 
-        // 1. Zero-latency instant local translation
-        let instant = localTranslator.translate(trimmed)
-        previewState = TranslationPreviewState(
-            turkishText: trimmed,
-            englishText: instant,
-            stage: .instantLocal
-        )
-
-        // 2. Schedule contextual refinement after sentence end or typing pause
         let store = SharedSettingsStore.shared
-        guard store.isContextualRefinementEnabled,
-              !store.apiKey.isEmpty,
-              shouldRefine(trimmed, provider: store.provider, isSentenceBoundary: isSentenceBoundary) else {
-            return
-        }
-
-        let delayNs: UInt64
-        if isSentenceBoundary {
-            delayNs = 80_000_000
-        } else {
-            delayNs = store.provider == .deepl ? 250_000_000 : 550_000_000
-        }
-        let targetText = trimmed
         let provider = store.provider
         let apiKey = store.apiKey
 
-        refinementTask = Task { [weak self] in
+        guard store.isContextualRefinementEnabled else {
+            previewState = TranslationPreviewState(turkishText: trimmed, englishText: "", stage: .idle)
+            return
+        }
+
+        if provider.requiresApiKey && apiKey.isEmpty {
+            previewState = TranslationPreviewState(
+                turkishText: trimmed,
+                englishText: "Ayarlar'dan API anahtarı girin veya Google Translate seçin",
+                stage: .idle
+            )
+            return
+        }
+
+        // Keep previous English text visible while fetching so the bar never flickers
+        previewState = TranslationPreviewState(
+            turkishText: trimmed,
+            englishText: previewState.englishText,
+            stage: .refining
+        )
+
+        guard trimmed.count >= 2 else { return }
+
+        let delayNs: UInt64
+        if isSentenceBoundary {
+            delayNs = 50_000_000
+        } else {
+            delayNs = (provider == .googleTranslate || provider == .deepl) ? 180_000_000 : 450_000_000
+        }
+
+        let targetText = trimmed
+
+        translationTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delayNs)
             guard !Task.isCancelled, let self else { return }
 
-            if self.previewState.turkishText == targetText {
-                self.previewState.stage = .refining
-            }
-
-            if let refined = await self.refiner.refine(turkishText: targetText, provider: provider, apiKey: apiKey),
+            if let translated = await self.refiner.refine(turkishText: targetText, provider: provider, apiKey: apiKey),
                !Task.isCancelled,
                self.previewState.turkishText == targetText {
                 self.previewState = TranslationPreviewState(
                     turkishText: targetText,
-                    englishText: refined,
+                    englishText: translated,
                     stage: .refined
                 )
-                SharedSettingsStore.shared.appendHistory(turkish: targetText, english: refined)
+                if isSentenceBoundary || targetText.split(separator: " ").count >= 2 {
+                    SharedSettingsStore.shared.appendHistory(turkish: targetText, english: translated)
+                }
             } else if !Task.isCancelled, self.previewState.turkishText == targetText {
-                self.previewState.stage = .instantLocal
+                self.previewState.stage = .idle
             }
         }
-    }
-
-    private func shouldRefine(_ text: String, provider: TranslationProvider, isSentenceBoundary: Bool) -> Bool {
-        if provider == .deepl {
-            return text.count >= 2
-        }
-        if isSentenceBoundary { return text.count >= 2 }
-        return text.split(separator: " ").count >= 2
     }
 }

@@ -18,27 +18,61 @@ final class ContextualRefiner {
 
     func refine(turkishText: String, provider: TranslationProvider, apiKey: String) async -> String? {
         let trimmed = turkishText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !apiKey.isEmpty else { return nil }
+        guard !trimmed.isEmpty else { return nil }
+        if provider.requiresApiKey && apiKey.isEmpty { return nil }
 
-        let cacheKey = "\(provider.rawValue):\(trimmed)" as NSString
+        let normalized = TurkishSlangNormalizer.normalize(trimmed)
+        let cacheKey = "\(provider.rawValue):\(normalized)" as NSString
         if let cached = cache.object(forKey: cacheKey) {
             return cached as String
         }
 
         let result: String?
         switch provider {
+        case .googleTranslate:
+            result = await translateWithGoogle(text: normalized)
         case .deepl:
-            result = await refineWithDeepL(text: trimmed, apiKey: apiKey)
+            result = await refineWithDeepL(text: normalized, apiKey: apiKey)
         case .gemini:
-            result = await refineWithGemini(text: trimmed, apiKey: apiKey)
+            result = await refineWithGemini(text: normalized, apiKey: apiKey)
         case .openai:
-            result = await refineWithOpenAI(text: trimmed, apiKey: apiKey)
+            result = await refineWithOpenAI(text: normalized, apiKey: apiKey)
         }
 
         if let result, !result.isEmpty {
             cache.setObject(result as NSString, forKey: cacheKey)
         }
         return result
+    }
+
+    private func translateWithGoogle(text: String) async -> String? {
+        guard var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single") else {
+            return nil
+        }
+        components.queryItems = [
+            URLQueryItem(name: "client", value: "gtx"),
+            URLQueryItem(name: "sl", value: "tr"),
+            URLQueryItem(name: "tl", value: "en"),
+            URLQueryItem(name: "dt", value: "t"),
+            URLQueryItem(name: "q", value: text)
+        ]
+        guard let url = components.url else { return nil }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+
+        guard let (data, response) = try? await session.data(for: request),
+              let httpResponse = response as? HTTPURLResponse,
+              (200..<300).contains(httpResponse.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [Any],
+              let sentences = json.first as? [[Any]] else {
+            return nil
+        }
+
+        let translated = sentences.compactMap { $0.first as? String }.joined()
+        let cleaned = translated.trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? nil : cleaned
     }
 
     private var systemInstruction: String {

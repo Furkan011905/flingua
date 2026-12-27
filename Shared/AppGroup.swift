@@ -16,5 +16,7 @@ enum AppGroup {
         static let learnedHistory = "linguakey.learned_history"
         static let keyboardTheme = "linguakey.keyboard_theme"
         static let customDictionary = "linguakey.custom_dictionary"
+        static let remoteSlangMap = "linguakey.remote_slang_map"
+        static let lastSlangSyncDate = "linguakey.last_slang_sync_date"
     }
 }

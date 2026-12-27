@@ -1,6 +1,7 @@
 import Foundation
 
 enum TranslationProvider: String, CaseIterable, Codable, Identifiable {
+    case googleTranslate = "google_translate"
     case deepl = "deepl"
     case gemini = "gemini"
     case openai = "openai"
@@ -9,10 +10,15 @@ enum TranslationProvider: String, CaseIterable, Codable, Identifiable {
 
     var displayName: String {
         switch self {
+        case .googleTranslate: return "Google Translate (Ücretsiz, Anahtarsız)"
         case .deepl: return "DeepL (Ücretsiz / Pro API)"
         case .gemini: return "Gemini (Flash-Lite)"
         case .openai: return "OpenAI (GPT-4o-mini)"
         }
+    }
+
+    var requiresApiKey: Bool {
+        self != .googleTranslate
     }
 }
 
@@ -92,7 +98,7 @@ final class SharedSettingsStore {
         get {
             guard let raw = defaults.string(forKey: AppGroup.Keys.provider),
                   let parsed = TranslationProvider(rawValue: raw) else {
-                return .deepl
+                return .googleTranslate
             }
             return parsed
         }
@@ -188,5 +194,25 @@ final class SharedSettingsStore {
         if let data = try? JSONEncoder().encode(current) {
             defaults.set(data, forKey: AppGroup.Keys.customDictionary)
         }
+    }
+
+    func loadRemoteSlangMap() -> [String: String] {
+        guard let data = defaults.data(forKey: AppGroup.Keys.remoteSlangMap),
+              let decoded = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        return decoded
+    }
+
+    func saveRemoteSlangMap(_ map: [String: String]) {
+        if let data = try? JSONEncoder().encode(map) {
+            defaults.set(data, forKey: AppGroup.Keys.remoteSlangMap)
+            defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.lastSlangSyncDate)
+        }
+    }
+
+    var lastSlangSyncDate: Date? {
+        let ts = defaults.double(forKey: AppGroup.Keys.lastSlangSyncDate)
+        return ts > 0 ? Date(timeIntervalSince1970: ts) : nil
     }
 }

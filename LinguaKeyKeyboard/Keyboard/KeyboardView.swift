@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct KeyboardView: View {
     @ObservedObject var coordinator: HybridTranslationCoordinator
@@ -9,6 +10,8 @@ struct KeyboardView: View {
     @State private var isShifted: Bool = true
     @State private var deleteTimer: Timer?
 
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+
     private var palette: KeyboardThemePalette {
         KeyboardThemePalette.palette(for: SharedSettingsStore.shared.keyboardTheme)
     }
@@ -17,37 +20,50 @@ struct KeyboardView: View {
         VStack(spacing: 0) {
             TranslationPreviewBar(state: coordinator.previewState, palette: palette)
 
-            VStack(spacing: 7) {
+            GeometryReader { geo in
                 let rows = TurkishKeyboardLayout.rows(
                     for: page,
                     isShifted: isShifted,
                     needsGlobe: needsGlobe
                 )
+                let horizontalPadding: CGFloat = 3
+                let usableWidth = geo.size.width - (horizontalPadding * 2)
 
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 5) {
-                        ForEach(row) { item in
-                            KeyButton(
-                                item: item,
-                                isShifted: isShifted,
-                                palette: palette,
-                                onTap: { handleTap(item.action) },
-                                onBackspacePressChanged: { pressing in
-                                    handleBackspaceHold(pressing)
-                                }
-                            )
+                VStack(spacing: 10) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
+                        let spacing: CGFloat = rowIndex == 0 ? 3.5 : 5
+                        let totalWeight = row.reduce(CGFloat(0)) { $0 + $1.weight }
+                        let totalSpacing = spacing * CGFloat(max(0, row.count - 1))
+                        let unitWidth = max(10, (usableWidth - totalSpacing) / totalWeight)
+
+                        HStack(spacing: spacing) {
+                            ForEach(row) { item in
+                                KeyButton(
+                                    item: item,
+                                    width: unitWidth * item.weight,
+                                    isShifted: isShifted,
+                                    palette: palette,
+                                    onTap: { handleTap(item.action) },
+                                    onBackspacePressChanged: { pressing in
+                                        handleBackspaceHold(pressing)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+                .padding(.horizontal, horizontalPadding)
+                .padding(.top, 9)
+                .padding(.bottom, 6)
             }
-            .padding(.horizontal, 4)
-            .padding(.top, 7)
-            .padding(.bottom, 6)
+            .frame(height: 222)
             .background(palette.background)
         }
+        .frame(height: 262)
     }
 
     private func handleTap(_ action: KeyAction) {
+        haptic.impactOccurred()
         switch action {
         case .shift:
             isShifted.toggle()
@@ -74,7 +90,7 @@ struct KeyboardView: View {
         deleteTimer = nil
         guard pressing else { return }
 
-        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { _ in
+        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { _ in
             onKeyAction(.backspace)
         }
     }
@@ -82,6 +98,7 @@ struct KeyboardView: View {
 
 private struct KeyButton: View {
     let item: KeyItem
+    let width: CGFloat
     let isShifted: Bool
     let palette: KeyboardThemePalette
     let onTap: () -> Void
@@ -122,17 +139,22 @@ private struct KeyButton: View {
         Button {
             onTap()
         } label: {
-            Text(item.label)
-                .font(fontForItem)
-                .foregroundStyle(foregroundColor)
-                .frame(maxWidth: .infinity)
-                .frame(height: 43)
-                .background(backgroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 0.5, x: 0, y: 1)
+            Group {
+                if let systemImage = item.systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 17, weight: .medium))
+                } else {
+                    Text(item.label)
+                        .font(fontForItem)
+                }
+            }
+            .foregroundStyle(foregroundColor)
+            .frame(width: width, height: 42)
+            .background(backgroundColor)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .shadow(color: .black.opacity(0.22), radius: 0.5, x: 0, y: 1)
         }
         .buttonStyle(.plain)
-        .layoutPriority(Double(item.weight))
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
@@ -155,9 +177,9 @@ private struct KeyButton: View {
     private var fontForItem: Font {
         switch item.action {
         case .character:
-            return .system(size: 20, weight: .regular)
+            return .system(size: 21, weight: .regular)
         case .space:
-            return .system(size: 14, weight: .regular)
+            return .system(size: 15, weight: .regular)
         default:
             return .system(size: 15, weight: .medium)
         }
