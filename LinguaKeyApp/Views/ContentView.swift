@@ -5,12 +5,12 @@ struct ContentView: View {
         TabView {
             SetupGuideView()
                 .tabItem {
-                    Label("Kurulum", systemImage: "keyboard")
+                    Label("Kurulum", systemImage: "keyboard.fill")
                 }
 
             HistoryView()
                 .tabItem {
-                    Label("Öğrenilenler", systemImage: "book.closed")
+                    Label("Öğrenilenler", systemImage: "book.closed.fill")
                 }
 
             CustomDictionaryView()
@@ -20,8 +20,14 @@ struct ContentView: View {
 
             SettingsView()
                 .tabItem {
-                    Label("Ayarlar", systemImage: "gearshape")
+                    Label("Ayarlar", systemImage: "gearshape.fill")
+                }
+
+            DonateView()
+                .tabItem {
+                    Label("Destek", systemImage: "heart.fill")
                 }
         }
+        .tint(.indigo)
     }
 }

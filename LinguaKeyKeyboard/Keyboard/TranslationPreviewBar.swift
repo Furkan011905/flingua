@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TranslationPreviewBar: View {
     let state: TranslationPreviewState
+    let targetLanguage: TargetLanguage
     let palette: KeyboardThemePalette
 
     @State private var selectedWord: String?
@@ -12,17 +13,17 @@ struct TranslationPreviewBar: View {
                 stageBadge
 
                 if state.englishText.isEmpty {
-                    Text("Türkçe yaz, İngilizce karşılığı anında burada görünsün...")
+                    Text("Türkçe yaz, \(targetLanguage.turkishName) karşılığı burada görünsün...")
                         .font(.caption)
                         .foregroundStyle(palette.keyForeground.opacity(0.6))
                         .lineLimit(1)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 4) {
-                            ForEach(Array(englishWords.enumerated()), id: \.offset) { _, word in
+                            ForEach(Array(translatedWords.enumerated()), id: \.offset) { _, word in
                                 Button {
                                     selectedWord = word
-                                    SpeechHelper.shared.speakEnglish(word)
+                                    SpeechHelper.shared.speak(word, languageCode: targetLanguage.speechVoiceCode)
                                 } label: {
                                     Text(word)
                                         .font(.subheadline.weight(.medium))
@@ -42,7 +43,7 @@ struct TranslationPreviewBar: View {
                     }
 
                     Button {
-                        SpeechHelper.shared.speakEnglish(state.englishText)
+                        SpeechHelper.shared.speak(state.englishText, languageCode: targetLanguage.speechVoiceCode)
                     } label: {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.caption)
@@ -77,7 +78,7 @@ struct TranslationPreviewBar: View {
                         .foregroundStyle(palette.keyForeground)
                     Spacer()
                     Button("Tekrar Dinle") {
-                        SpeechHelper.shared.speakEnglish(word)
+                        SpeechHelper.shared.speak(word, languageCode: targetLanguage.speechVoiceCode)
                     }
                     .font(.caption2.bold())
                     .foregroundStyle(palette.accentColor)
@@ -98,7 +99,7 @@ struct TranslationPreviewBar: View {
         }
     }
 
-    private var englishWords: [String] {
+    private var translatedWords: [String] {
         state.englishText
             .split(separator: " ", omittingEmptySubsequences: true)
             .map(String.init)
@@ -108,7 +109,7 @@ struct TranslationPreviewBar: View {
     private var stageBadge: some View {
         switch state.stage {
         case .idle:
-            Label("EN", systemImage: "character.book.closed")
+            Label(targetLanguage.shortBadge, systemImage: "character.book.closed")
                 .font(.caption2.bold())
                 .foregroundStyle(palette.keyForeground.opacity(0.8))
                 .padding(.horizontal, 6)
@@ -127,7 +128,7 @@ struct TranslationPreviewBar: View {
             HStack(spacing: 4) {
                 ProgressView()
                     .scaleEffect(0.65)
-                Text("Bağlam")
+                Text(targetLanguage.shortBadge)
                     .font(.caption2.bold())
             }
             .foregroundStyle(.blue)
@@ -136,7 +137,7 @@ struct TranslationPreviewBar: View {
             .background(Color.blue.opacity(0.18))
             .clipShape(Capsule())
         case .refined:
-            Label("Doğal", systemImage: "checkmark.circle.fill")
+            Label(targetLanguage.shortBadge, systemImage: "checkmark.circle.fill")
                 .font(.caption2.bold())
                 .foregroundStyle(.green)
                 .padding(.horizontal, 6)

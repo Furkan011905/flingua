@@ -6,11 +6,27 @@ struct SettingsView: View {
     @State private var contextualEnabled: Bool = SharedSettingsStore.shared.isContextualRefinementEnabled
     @State private var saveHistory: Bool = SharedSettingsStore.shared.isSaveHistoryEnabled
     @State private var keyboardTheme: KeyboardTheme = SharedSettingsStore.shared.keyboardTheme
+    @State private var targetLanguage: TargetLanguage = SharedSettingsStore.shared.targetLanguage
     @State private var savedBanner: Bool = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Çevrilecek Dil", selection: $targetLanguage) {
+                        ForEach(TargetLanguage.allCases) { lang in
+                            Text("\(lang.turkishName) (\(lang.shortBadge))").tag(lang)
+                        }
+                    }
+                    .onChange(of: targetLanguage) { newValue in
+                        SharedSettingsStore.shared.targetLanguage = newValue
+                    }
+                } header: {
+                    Text("Hedef Dil")
+                } footer: {
+                    Text("Türkçe yazdığın mesajlar karşıya Türkçe gider; üst çubukta seçtiğin dildeki karşılığı görünür.")
+                }
+
                 Section("Klavye Görünümü") {
                     Picker("Tema", selection: $keyboardTheme) {
                         ForEach(KeyboardTheme.allCases) { theme in

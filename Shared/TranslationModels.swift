@@ -1,5 +1,81 @@
 import Foundation
 
+enum TargetLanguage: String, CaseIterable, Codable, Identifiable {
+    case en = "en"
+    case de = "de"
+    case es = "es"
+    case fr = "fr"
+    case ar = "ar"
+    case ru = "ru"
+    case it = "it"
+    case pt = "pt"
+    case ja = "ja"
+    case ko = "ko"
+
+    var id: String { rawValue }
+
+    var turkishName: String {
+        switch self {
+        case .en: return "İngilizce"
+        case .de: return "Almanca"
+        case .es: return "İspanyolca"
+        case .fr: return "Fransızca"
+        case .ar: return "Arapça"
+        case .ru: return "Rusça"
+        case .it: return "İtalyanca"
+        case .pt: return "Portekizce"
+        case .ja: return "Japonca"
+        case .ko: return "Korece"
+        }
+    }
+
+    var englishName: String {
+        switch self {
+        case .en: return "English"
+        case .de: return "German"
+        case .es: return "Spanish"
+        case .fr: return "French"
+        case .ar: return "Arabic"
+        case .ru: return "Russian"
+        case .it: return "Italian"
+        case .pt: return "Portuguese"
+        case .ja: return "Japanese"
+        case .ko: return "Korean"
+        }
+    }
+
+    var shortBadge: String {
+        rawValue.uppercased()
+    }
+
+    var googleCode: String {
+        rawValue
+    }
+
+    var deeplCode: String {
+        switch self {
+        case .en: return "EN-US"
+        case .pt: return "PT-PT"
+        default: return rawValue.uppercased()
+        }
+    }
+
+    var speechVoiceCode: String {
+        switch self {
+        case .en: return "en-US"
+        case .de: return "de-DE"
+        case .es: return "es-ES"
+        case .fr: return "fr-FR"
+        case .ar: return "ar-SA"
+        case .ru: return "ru-RU"
+        case .it: return "it-IT"
+        case .pt: return "pt-BR"
+        case .ja: return "ja-JP"
+        case .ko: return "ko-KR"
+        }
+    }
+}
+
 enum TranslationProvider: String, CaseIterable, Codable, Identifiable {
     case googleTranslate = "google_translate"
     case deepl = "deepl"
@@ -103,6 +179,17 @@ final class SharedSettingsStore {
             return parsed
         }
         set { defaults.set(newValue.rawValue, forKey: AppGroup.Keys.provider) }
+    }
+
+    var targetLanguage: TargetLanguage {
+        get {
+            guard let raw = defaults.string(forKey: AppGroup.Keys.targetLanguage),
+                  let parsed = TargetLanguage(rawValue: raw) else {
+                return .en
+            }
+            return parsed
+        }
+        set { defaults.set(newValue.rawValue, forKey: AppGroup.Keys.targetLanguage) }
     }
 
     var isContextualRefinementEnabled: Bool {

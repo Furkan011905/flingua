@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LinguaKey</string>
+    <string name="ime_name">LinguaKey TR Klavye</string>
+    <string name="ime_subtype_tr">Türkçe (LinguaKey)</string>
+</resources>

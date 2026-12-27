@@ -7,7 +7,7 @@ final class SpeechHelper {
 
     private init() {}
 
-    func speakEnglish(_ text: String) {
+    func speak(_ text: String, languageCode: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -16,7 +16,7 @@ final class SpeechHelper {
         }
 
         let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = AVSpeechSynthesisVoice(language: languageCode)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
         synthesizer.speak(utterance)
     }

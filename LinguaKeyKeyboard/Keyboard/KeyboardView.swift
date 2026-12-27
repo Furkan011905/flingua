@@ -16,9 +16,17 @@ struct KeyboardView: View {
         KeyboardThemePalette.palette(for: SharedSettingsStore.shared.keyboardTheme)
     }
 
+    private var targetLanguage: TargetLanguage {
+        SharedSettingsStore.shared.targetLanguage
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            TranslationPreviewBar(state: coordinator.previewState, palette: palette)
+            TranslationPreviewBar(
+                state: coordinator.previewState,
+                targetLanguage: targetLanguage,
+                palette: palette
+            )
 
             GeometryReader { geo in
                 let rows = TurkishKeyboardLayout.rows(
@@ -151,8 +159,8 @@ private struct KeyButton: View {
             .foregroundStyle(foregroundColor)
             .frame(width: width, height: 42)
             .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .shadow(color: .black.opacity(0.22), radius: 0.5, x: 0, y: 1)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .shadow(color: .black.opacity(0.22), radius: 0.8, x: 0, y: 1)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(

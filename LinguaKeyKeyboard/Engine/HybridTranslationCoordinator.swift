@@ -21,6 +21,7 @@ final class HybridTranslationCoordinator: ObservableObject {
 
         let store = SharedSettingsStore.shared
         let provider = store.provider
+        let targetLanguage = store.targetLanguage
         let apiKey = store.apiKey
 
         guard store.isContextualRefinementEnabled else {
@@ -37,7 +38,7 @@ final class HybridTranslationCoordinator: ObservableObject {
             return
         }
 
-        // Keep previous English text visible while fetching so the bar never flickers
+        // Keep previous translation text visible while fetching so the bar never flickers
         previewState = TranslationPreviewState(
             turkishText: trimmed,
             englishText: previewState.englishText,
@@ -59,7 +60,12 @@ final class HybridTranslationCoordinator: ObservableObject {
             try? await Task.sleep(nanoseconds: delayNs)
             guard !Task.isCancelled, let self else { return }
 
-            if let translated = await self.refiner.refine(turkishText: targetText, provider: provider, apiKey: apiKey),
+            if let translated = await self.refiner.refine(
+                turkishText: targetText,
+                targetLanguage: targetLanguage,
+                provider: provider,
+                apiKey: apiKey
+            ),
                !Task.isCancelled,
                self.previewState.turkishText == targetText {
                 self.previewState = TranslationPreviewState(

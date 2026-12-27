@@ -18,5 +18,6 @@ enum AppGroup {
         static let customDictionary = "linguakey.custom_dictionary"
         static let remoteSlangMap = "linguakey.remote_slang_map"
         static let lastSlangSyncDate = "linguakey.last_slang_sync_date"
+        static let targetLanguage = "linguakey.target_language"
     }
 }
