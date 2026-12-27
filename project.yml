@@ -24,6 +24,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.linguakey.app
         INFOPLIST_FILE: LinguaKeyApp/Info.plist
         CODE_SIGN_ENTITLEMENTS: LinguaKeyApp/LinguaKeyApp.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: LinguaKeyKeyboard
         embed: true
