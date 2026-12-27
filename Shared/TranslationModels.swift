@@ -1,6 +1,7 @@
 import Foundation
 
 enum TranslationProvider: String, CaseIterable, Codable, Identifiable {
+    case deepl = "deepl"
     case gemini = "gemini"
     case openai = "openai"
 
@@ -8,6 +9,7 @@ enum TranslationProvider: String, CaseIterable, Codable, Identifiable {
 
     var displayName: String {
         switch self {
+        case .deepl: return "DeepL (Ücretsiz / Pro API)"
         case .gemini: return "Gemini (Flash-Lite)"
         case .openai: return "OpenAI (GPT-4o-mini)"
         }
@@ -90,7 +92,7 @@ final class SharedSettingsStore {
         get {
             guard let raw = defaults.string(forKey: AppGroup.Keys.provider),
                   let parsed = TranslationProvider(rawValue: raw) else {
-                return .gemini
+                return .deepl
             }
             return parsed
         }

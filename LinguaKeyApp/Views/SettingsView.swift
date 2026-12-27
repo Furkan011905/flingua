@@ -34,7 +34,7 @@ struct SettingsView: View {
                 }
 
                 if contextualEnabled {
-                    Section("Sağlayıcı ve API Anahtarı") {
+                    Section {
                         Picker("Sağlayıcı", selection: $provider) {
                             ForEach(TranslationProvider.allCases) { item in
                                 Text(item.displayName).tag(item)
@@ -51,6 +51,12 @@ struct SettingsView: View {
                         Button("Anahtarı Kaydet") {
                             SharedSettingsStore.shared.apiKey = apiKey
                             savedBanner = true
+                        }
+                    } header: {
+                        Text("Sağlayıcı ve API Anahtarı")
+                    } footer: {
+                        if provider == .deepl {
+                            Text("DeepL Free API (:fx ile biten anahtarlar) aylık 500.000 karaktere kadar ücretsizdir ve otomatik tanınır.")
                         }
                     }
                 }

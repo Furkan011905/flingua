@@ -27,6 +27,8 @@ final class ContextualRefiner {
 
         let result: String?
         switch provider {
+        case .deepl:
+            result = await refineWithDeepL(text: trimmed, apiKey: apiKey)
         case .gemini:
             result = await refineWithGemini(text: trimmed, apiKey: apiKey)
         case .openai:
@@ -46,6 +48,38 @@ final class ContextualRefiner {
         Strictly preserve the exact meaning, tone, and intent of the original Turkish text.
         Do not add explanations, quotes, or extra commentary. Output ONLY the English translation.
         """
+    }
+
+    private func refineWithDeepL(text: String, apiKey: String) async -> String? {
+        let isFreeKey = apiKey.hasSuffix(":fx")
+        let endpoint = isFreeKey
+            ? "https://api-free.deepl.com/v2/translate"
+            : "https://api.deepl.com/v2/translate"
+        guard let url = URL(string: endpoint) else { return nil }
+
+        let body: [String: Any] = [
+            "text": [text],
+            "source_lang": "TR",
+            "target_lang": "EN-US"
+        ]
+
+        guard let requestData = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("DeepL-Auth-Key \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.httpBody = requestData
+
+        guard let (data, response) = try? await session.data(for: request),
+              let httpResponse = response as? HTTPURLResponse,
+              (200..<300).contains(httpResponse.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let translations = json["translations"] as? [[String: Any]],
+              let output = translations.first?["text"] as? String else {
+            return nil
+        }
+
+        return output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func refineWithGemini(text: String, apiKey: String) async -> String? {

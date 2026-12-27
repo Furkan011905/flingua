@@ -31,11 +31,16 @@ final class HybridTranslationCoordinator: ObservableObject {
         let store = SharedSettingsStore.shared
         guard store.isContextualRefinementEnabled,
               !store.apiKey.isEmpty,
-              shouldRefine(trimmed, isSentenceBoundary: isSentenceBoundary) else {
+              shouldRefine(trimmed, provider: store.provider, isSentenceBoundary: isSentenceBoundary) else {
             return
         }
 
-        let delayNs: UInt64 = isSentenceBoundary ? 120_000_000 : 600_000_000
+        let delayNs: UInt64
+        if isSentenceBoundary {
+            delayNs = 80_000_000
+        } else {
+            delayNs = store.provider == .deepl ? 250_000_000 : 550_000_000
+        }
         let targetText = trimmed
         let provider = store.provider
         let apiKey = store.apiKey
@@ -63,7 +68,10 @@ final class HybridTranslationCoordinator: ObservableObject {
         }
     }
 
-    private func shouldRefine(_ text: String, isSentenceBoundary: Bool) -> Bool {
+    private func shouldRefine(_ text: String, provider: TranslationProvider, isSentenceBoundary: Bool) -> Bool {
+        if provider == .deepl {
+            return text.count >= 2
+        }
         if isSentenceBoundary { return text.count >= 2 }
         return text.split(separator: " ").count >= 2
     }
