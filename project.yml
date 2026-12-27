@@ -1,0 +1,42 @@
+name: LinguaKey
+options:
+  bundleIdPrefix: com.linguakey
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  LinguaKeyApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: LinguaKeyApp
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.linguakey.app
+        INFOPLIST_FILE: LinguaKeyApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LinguaKeyApp/LinguaKeyApp.entitlements
+    dependencies:
+      - target: LinguaKeyKeyboard
+        embed: true
+
+  LinguaKeyKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: LinguaKeyKeyboard
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.linguakey.app.keyboard
+        INFOPLIST_FILE: LinguaKeyKeyboard/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LinguaKeyKeyboard/LinguaKeyKeyboard.entitlements
+        SKIP_INSTALL: YES
